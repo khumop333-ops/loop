@@ -1,0 +1,1463 @@
+<!DOCTYPE html>
+<html lang="af-ZA">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>loop — PC Lab Playground (v1.1 Launch)</title>
+  <style>
+:root {
+  --bg: #f6f7f9;
+  --panel: #ffffff;
+  --ink: #14181f;
+  --muted: #5c6675;
+  --line: #dce2ea;
+  --accent: #1d4ed8;
+  --console-bg: #0f172a;
+  --console-ink: #e2e8f0;
+  --ok-bg: #ecfdf5;
+  --ok-line: #0f766e;
+  --ok-ink: #065f46;
+  --warn-bg: #fffbeb;
+  --warn-line: #b45309;
+  --warn-ink: #92400e;
+  --err-bg: #fef2f2;
+  --err-line: #b91c1c;
+  --err-ink: #991b1b;
+  --guide-base: rgba(29, 78, 216, 0.28);
+  --font-scale: 1;
+  --letter-space: 0px;
+  --word-space: 0px;
+  --line-height: 1.55;
+  --focus-ring: 2px solid #1d4ed8;
+  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  --sans: "Comic Sans MS", "Trebuchet MS", ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+}
+body.dyslexia-mode {
+  --bg: #fbf6e9;
+  --panel: #fffdf7;
+  --ink: #1f2421;
+  --line: #d6ccb8;
+  --guide-base: rgba(15, 118, 110, 0.35);
+  --letter-space: 0.04em;
+  --word-space: 0.14em;
+  --line-height: 1.9;
+}
+body.high-contrast {
+  --bg: #000000;
+  --panel: #0b0b0b;
+  --ink: #ffffff;
+  --muted: #e5e7eb;
+  --line: #ffffff;
+  --accent: #fde047;
+  --console-bg: #000000;
+  --console-ink: #ffffff;
+  --ok-bg: #002b24;
+  --ok-line: #5eead4;
+  --ok-ink: #99f6e4;
+  --warn-bg: #2b1d00;
+  --warn-line: #facc15;
+  --warn-ink: #fef08a;
+  --err-bg: #2d0909;
+  --err-line: #fb7185;
+  --err-ink: #fecdd3;
+  --guide-base: rgba(253, 224, 71, 0.65);
+  --focus-ring: 3px solid #fde047;
+}
+body.colorblind-safe {
+  --ok-bg: #eff6ff;
+  --ok-line: #1d4ed8;
+  --ok-ink: #1e3a8a;
+  --warn-bg: #fefce8;
+  --warn-line: #a16207;
+  --warn-ink: #713f12;
+  --err-bg: #fdf2f8;
+  --err-line: #be185d;
+  --err-ink: #831843;
+}
+body.reduced-motion *, body.reduced-motion *::before, body.reduced-motion *::after {
+  transition: none !important;
+  animation: none !important;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: var(--sans);
+  font-size: calc(16px * var(--font-scale));
+  letter-spacing: var(--letter-space);
+  word-spacing: var(--word-space);
+  background: var(--bg);
+  color: var(--ink);
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+header {
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  padding: 10px 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  justify-content: space-between;
+}
+.brand { display: flex; align-items: baseline; gap: 10px; }
+.brand strong { font-size: 1.2rem; }
+.brand span { font-size: 0.85em; color: var(--muted); }
+.toolbar, .tabs { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+select, button {
+  font: inherit;
+  font-size: 0.88em;
+  min-height: 40px;
+  padding: 7px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  cursor: pointer;
+}
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+body.high-contrast button.primary { color: #000000; }
+button.tab-active { border-color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); font-weight: 700; }
+select[aria-label]:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+.view { display: none; flex: 1; padding: 12px; min-height: 0; }
+.view.active { display: flex; flex-direction: column; gap: 10px; }
+.workspace-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 1.15fr 0.85fr;
+  gap: 12px;
+  min-height: 0;
+}
+@media (max-width: 920px) { .workspace-grid { grid-template-columns: 1fr; } }
+.pane {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  min-height: 420px;
+}
+.pane-head {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.88em;
+  font-weight: 700;
+  color: var(--muted);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+.chips {
+  display: none;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--bg);
+}
+.chips.show { display: flex; }
+.chip-btn { min-height: 36px; padding: 4px 10px; font-family: var(--mono); font-size: 0.85em; border-radius: 999px; }
+.editor-shell { flex: 1; display: flex; min-height: 0; position: relative; overflow: hidden; }
+.block-guides {
+  width: 56px;
+  flex-shrink: 0;
+  padding: 14px 6px 14px 8px;
+  border-right: 1px solid var(--line);
+  background: var(--bg);
+  font-family: var(--mono);
+  font-size: 1em;
+  line-height: var(--line-height);
+  letter-spacing: var(--letter-space);
+  word-spacing: var(--word-space);
+  overflow: hidden;
+  user-select: none;
+}
+.block-guides.hidden { display: none; }
+.guide-line { height: calc(1em * var(--line-height)); display: flex; align-items: stretch; gap: 3px; }
+.guide-bar { width: 3px; border-radius: 2px; background: var(--guide-base); }
+.guide-bar.depth-1 { background: #2563eb; }
+.guide-bar.depth-2 { background: #0d9488; }
+.guide-bar.depth-3 { background: #d97706; }
+.guide-bar.depth-4 { background: #7c3aed; }
+body.high-contrast .guide-bar { background: #fde047; }
+textarea#editor {
+  flex: 1;
+  width: 100%;
+  border: 0;
+  resize: none;
+  padding: 14px;
+  font-family: var(--mono);
+  font-size: 1em;
+  line-height: var(--line-height);
+  letter-spacing: var(--letter-space);
+  word-spacing: var(--word-space);
+  color: var(--ink);
+  background: transparent;
+  tab-size: 4;
+  overflow: auto;
+  white-space: pre;
+}
+.output-wrap { flex: 1; padding: 12px; display: flex; flex-direction: column; gap: 10px; overflow-y: auto; }
+.banner {
+  border-radius: 8px;
+  padding: 10px 12px;
+  border: 2px solid transparent;
+  display: none;
+  font-weight: 600;
+}
+.banner.show { display: block; }
+.banner.ok { background: var(--ok-bg); border-color: var(--ok-line); color: var(--ok-ink); }
+.banner.warn { background: var(--warn-bg); border-color: var(--warn-line); color: var(--warn-ink); }
+.coach-card {
+  border: 2px solid var(--warn-line);
+  background: var(--warn-bg);
+  color: var(--ink);
+  border-radius: 8px;
+  padding: 10px 12px;
+  display: none;
+}
+.coach-card.show { display: block; }
+.coach-card .title { font-weight: 700; color: var(--warn-ink); margin-bottom: 4px; }
+.coach-card .actions { margin-top: 8px; display: flex; gap: 8px; flex-wrap: wrap; }
+.console {
+  flex: 1;
+  background: var(--console-bg);
+  color: var(--console-ink);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+  font-family: var(--mono);
+  line-height: var(--line-height);
+  white-space: pre-wrap;
+  overflow-y: auto;
+  min-height: 220px;
+}
+.prompt-area { display: none; flex-direction: column; gap: 8px; }
+.prompt-area.show { display: flex; }
+.prompt-row { display: flex; gap: 8px; align-items: center; }
+.prompt-row input {
+  flex: 1;
+  min-height: 42px;
+  font: inherit;
+  font-family: var(--mono);
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 2px solid var(--accent);
+  background: var(--panel);
+  color: var(--ink);
+}
+.choice-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.preset-bar {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 12px 14px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.preset-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.preset-status { font-size: 0.88em; color: var(--ok-ink); font-weight: 600; }
+.a11y-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 12px; }
+.a11y-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.a11y-card h3 { margin: 0; font-size: 1em; }
+.a11y-card p { margin: 0; font-size: 0.88em; color: var(--muted); }
+.toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+.toggle-row label { cursor: pointer; flex: 1; }
+.toggle-row input[type="checkbox"] { width: 20px; height: 20px; cursor: pointer; }
+.slider-row { display: flex; flex-direction: column; gap: 4px; }
+body.focus-mode #resetBtn,
+body.focus-mode #demoBtn,
+body.focus-mode #saveBtn,
+body.focus-mode #summaryBtn,
+body.focus-mode #loadBtn,
+body.focus-mode .pane-head .meta-hide { display: none; }
+  </style>
+</head>
+<body class="reduced-motion">
+  <header>
+    <div class="brand">
+      <strong>loop</strong>
+      <span>v1.1 Launch</span>
+    </div>
+    <div class="tabs" role="tablist" data-i18n-aria="aria.tabs">
+      <button id="tabPlay" class="tab-active" role="tab" aria-selected="true" data-i18n="tabPlay">Kode &amp; Avontuur</button>
+      <button id="tabA11y" role="tab" aria-selected="false" data-i18n="tabA11y">Toeganklikheid</button>
+    </div>
+    <div class="toolbar">
+      <select id="uiLangSelect" data-i18n-aria="aria.uiLang" aria-label="Koppelvlaktaal">
+        <option value="af-ZA">UI: Afrikaans</option>
+        <option value="zu-ZA">UI: isiZulu</option>
+        <option value="en-ZA">UI: English</option>
+      </select>
+      <select id="packSelect" data-i18n-aria="aria.packSelect" aria-label="Taalpakket">
+        <option value="af-ZA">Afrikaans (af-ZA)</option>
+        <option value="zu-ZA">isiZulu (zu-ZA)</option>
+      </select>
+      <button id="runBtn" class="primary" data-i18n="runBtn">Speel / Run</button>
+      <button id="undoBtn" style="display:none;" data-i18n="undoBtn">Ontdoen</button>
+      <button id="demoBtn" data-i18n="demoBtn">Breek-voorbeeld</button>
+      <button id="resetBtn" data-i18n="resetBtn">Herstel</button>
+      <button id="saveBtn" data-i18n="saveBtn">Stoor .loop</button>
+      <button id="summaryBtn" data-i18n="summaryBtn">Opsomming</button>
+      <button id="loadBtn" data-i18n="loadBtn">Laai .loop</button>
+      <input id="fileInput" type="file" accept=".loop,.txt" />
+    </div>
+  </header>
+
+  <section id="viewPlay" class="view active" role="tabpanel">
+    <div class="workspace-grid">
+      <div class="pane">
+        <div class="pane-head">
+          <span data-i18n="pane.editor">Kode-redigeerder</span>
+          <span class="meta-hide" id="packStatus" data-i18n="pane.packStatusInit">Pack ok</span>
+        </div>
+        <div id="keywordChips" class="chips" data-i18n-aria="aria.chips"></div>
+        <div class="editor-shell">
+          <div id="blockGuides" class="block-guides" aria-hidden="true"></div>
+          <textarea id="editor" wrap="off" spellcheck="false"></textarea>
+        </div>
+      </div>
+      <div class="pane">
+        <div class="pane-head">
+          <span data-i18n="pane.adventure">Avontuurskerm &amp; Hulp</span>
+          <span class="meta-hide" data-i18n="pane.quotes">Aanhalings beskerm</span>
+        </div>
+        <div class="output-wrap">
+          <div id="reggestelBanner" class="banner ok" role="status" aria-live="polite"></div>
+          <div id="coachCard" class="coach-card" role="region" aria-live="polite">
+            <div class="title" id="coachTitle" data-i18n="coach.title">Slimme Hulp</div>
+            <div id="coachBody"></div>
+            <div class="actions">
+              <button id="applyFixBtn" style="display:none;" data-i18n="applyFixBtn">Pas regstelling toe</button>
+              <button id="speakHintBtn" style="display:none;" data-i18n="speakHintBtn">Praat wenk</button>
+            </div>
+          </div>
+          <div id="console" class="console" aria-live="polite"></div>
+          <div id="promptArea" class="prompt-area">
+            <div id="choiceButtons" class="choice-buttons"></div>
+            <div class="prompt-row">
+              <input id="promptInput" type="text" data-i18n-placeholder="prompt.placeholder" />
+              <button id="promptSubmit" class="primary" data-i18n="prompt.submit">Stuur</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="viewA11y" class="view" role="tabpanel">
+    <div class="preset-bar">
+      <div>
+        <strong data-i18n="preset.heading">Onderwyser-voorinstelling &amp; Klas-beheer</strong>
+        <div class="preset-status" id="presetStatus"></div>
+      </div>
+      <div class="preset-actions">
+        <button id="teacherPresetBtn" class="primary" type="button" data-i18n="teacherPresetBtn">Pas Onderwyser-voorinstelling toe</button>
+        <button id="wipeLabBtn" type="button" data-i18n="wipeLabBtn">Maak skoon vir volgende leerder</button>
+      </div>
+    </div>
+    <div class="a11y-grid">
+      <div class="a11y-card">
+        <h3 data-i18n="card.dyslexia.title">Disleksie &amp; Leesondersteuning</h3>
+        <p data-i18n="card.dyslexia.desc"></p>
+        <div class="toggle-row"><label for="optDyslexia" data-i18n="optDyslexia"></label><input type="checkbox" id="optDyslexia" /></div>
+        <div class="toggle-row"><label for="optSpeak" data-i18n="optSpeak"></label><input type="checkbox" id="optSpeak" /></div>
+        <div class="toggle-row"><label for="optCalmFix" data-i18n="optCalmFix"></label><input type="checkbox" id="optCalmFix" checked /></div>
+        <div class="toggle-row"><label for="optStrictMode" data-i18n="optStrictMode"></label><input type="checkbox" id="optStrictMode" /></div>
+        <div class="toggle-row"><label for="optSyncUi" data-i18n="optSyncUi"></label><input type="checkbox" id="optSyncUi" /></div>
+      </div>
+      <div class="a11y-card">
+        <h3 data-i18n="card.motor.title">Motoriese &amp; Tik-vermoeidheid</h3>
+        <p data-i18n="card.motor.desc"></p>
+        <div class="toggle-row"><label for="optChips" data-i18n="optChips"></label><input type="checkbox" id="optChips" /></div>
+        <div class="toggle-row"><label for="optChoiceBtns" data-i18n="optChoiceBtns"></label><input type="checkbox" id="optChoiceBtns" /></div>
+      </div>
+      <div class="a11y-card">
+        <h3 data-i18n="card.vision.title">Swak Sig &amp; Kleurvisie</h3>
+        <p data-i18n="card.vision.desc"></p>
+        <div class="slider-row">
+          <label for="optScale"><span id="optScaleLabel"></span></label>
+          <input type="range" id="optScale" min="100" max="150" step="10" value="100" />
+        </div>
+        <div class="toggle-row"><label for="optContrast" data-i18n="optContrast"></label><input type="checkbox" id="optContrast" /></div>
+        <div class="toggle-row"><label for="optColorblind" data-i18n="optColorblind"></label><input type="checkbox" id="optColorblind" /></div>
+      </div>
+      <div class="a11y-card">
+        <h3 data-i18n="card.neuro.title">Neurodivergensie (ADHD / Outisme / Angs)</h3>
+        <p data-i18n="card.neuro.desc"></p>
+        <div class="toggle-row"><label for="optBlockGuides" data-i18n="optBlockGuides"></label><input type="checkbox" id="optBlockGuides" checked /></div>
+        <div class="toggle-row"><label for="optFocus" data-i18n="optFocus"></label><input type="checkbox" id="optFocus" /></div>
+        <div class="toggle-row"><label for="optOneHint" data-i18n="optOneHint"></label><input type="checkbox" id="optOneHint" checked /></div>
+        <div class="toggle-row"><label for="optReducedMotion" data-i18n="optReducedMotion"></label><input type="checkbox" id="optReducedMotion" checked /></div>
+      </div>
+    </div>
+  </section>
+
+  <script>
+// Safe storage helpers for locked-down lab PCs
+function safeGet(key) { try { return localStorage.getItem(key); } catch { return null; } }
+function safeSet(key, val) { try { localStorage.setItem(key, val); } catch {} }
+function safeRemove(key) { try { localStorage.removeItem(key); } catch {} }
+function downloadText(filename, content) {
+  const url = URL.createObjectURL(new Blob([content], { type: "text/plain;charset=utf-8" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+function fileStamp() {
+  const d = new Date();
+  const pad = n => String(n).padStart(2, "0");
+  return `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}${pad(d.getSeconds())}`;
+}
+
+// Master Interface Language — full shell localization, decoupled from the code pack.
+// af-ZA is the deterministic fallback locale; unknown keys render as the key itself, never "undefined".
+const FALLBACK_UI = "af-ZA";
+const UI_LANGS = ["af-ZA", "zu-ZA", "en-ZA"];
+const UI_STRINGS = {
+  "af-ZA": {
+    title: "loop — PC Lab Speelplek (v1.1 Bekendstelling)",
+    "aria.tabs": "Hoof-oortjies",
+    "aria.uiLang": "Koppelvlaktaal",
+    "aria.packSelect": "Taalpakket",
+    "aria.chips": "Sleutelwoord-knoppies",
+    tabPlay: "Kode & Avontuur",
+    tabA11y: "Toeganklikheid",
+    runBtn: "Speel / Run",
+    undoBtn: "Ontdoen",
+    demoBtn: "Breek-voorbeeld",
+    resetBtn: "Herstel",
+    saveBtn: "Stoor .loop",
+    summaryBtn: "Opsomming",
+    loadBtn: "Laai .loop",
+    "pane.editor": "Kode-redigeerder",
+    "pane.adventure": "Avontuurskerm & Hulp",
+    "pane.packStatusInit": "Pack ok",
+    "pane.quotes": "Aanhalings beskerm",
+    "coach.title": "Slimme Hulp",
+    applyFixBtn: "Pas regstelling toe",
+    speakHintBtn: "Praat wenk",
+    "console.initial": 'Klik "{run}" om te begin.',
+    "prompt.placeholder": "Tik jou antwoord en druk Enter...",
+    "prompt.submit": "Stuur",
+    "prefix.ok": "OK",
+    "prefix.help": "HULP",
+    "prefix.show": "WYS",
+    "prefix.ask": "VRA",
+    "prefix.answer": "ANTWOORD",
+    "banner.applied": "regstelling toegepas",
+    "preset.heading": "Onderwyser-voorinstelling & Klas-beheer",
+    "preset.initial": "Pas klasinstellings toe of maak skoon vir die volgende leerder.",
+    "preset.applied": "Onderwyser-voorinstelling is aktief en gestoor.",
+    "preset.wiped": "Leerderkode verwyder. Onderwyser-voorinstelling het gebly.",
+    teacherPresetBtn: "Pas Onderwyser-voorinstelling toe",
+    wipeLabBtn: "Maak skoon vir volgende leerder",
+    "card.dyslexia.title": "Disleksie & Leesondersteuning",
+    "card.dyslexia.desc": "Rustige agtergrond, groter spasiëring en hardop-lees.",
+    "card.motor.title": "Motoriese & Tik-vermoeidheid",
+    "card.motor.desc": "Minder tikwerk deur knoppies en keuses.",
+    "card.vision.title": "Swak Sig & Kleurvisie",
+    "card.vision.desc": "Groter teks, sterk fokusringe en kleur-onafhanklike etikette.",
+    "card.neuro.title": "Neurodivergensie (ADHD / Outisme / Angs)",
+    "card.neuro.desc": "Minder afleiding, blokgidse en een wenk op 'n slag.",
+    optDyslexia: "Disleksie-modus (roomkleur + spasiëring)",
+    optSpeak: "Praat / Lees hardop (wys & wenke)",
+    optCalmFix: "Sagte Reggestel-vertoon",
+    optStrictMode: "Strenger modus (geen outo-reggestel)",
+    optSyncUi: "Sinkroniseer koppelvlak met taalpakket",
+    optChips: "Sleutelwoord-knoppies bo redigeerder",
+    optChoiceBtns: "Klikbare keuseknoppies vir vrae",
+    optScale: "Teksgrootte: {pct}",
+    optContrast: "Hoë kontras (swart / geel / wit)",
+    optColorblind: "Kleurblind-veilige palette",
+    optBlockGuides: "Visuele blokgidse (as / einde)",
+    optFocus: "Fokusmodus (versteek ekstra knoppies)",
+    optOneHint: "Een wenk op 'n slag",
+    optReducedMotion: "Verminderde beweging (geen animasies)",
+    "summary.title": "loop Sessie-opsomming ({pack} v{ver})",
+    "summary.fixes": "Aantal Reggestel-reggestellings: {n}",
+    "summary.code": "--- KODE ---"
+  },
+  "zu-ZA": {
+    title: "loop — Ihlabathi Lokuhlola PC (v1.1 Ukuqala)",
+    "aria.tabs": "Amathebhu amakhulu",
+    "aria.uiLang": "Ulimi lwesixhumi esibonakalayo",
+    "aria.packSelect": "Iphakethe lolimi",
+    "aria.chips": "Izinkinobho zamagama angukhiye",
+    tabPlay: "Ikhodi & Uhambo",
+    tabA11y: "Ukufinyeleleka",
+    runBtn: "Dlala / Run",
+    undoBtn: "Hlehlisa",
+    demoBtn: "Isibonelo esiphukile",
+    resetBtn: "Buyisela",
+    saveBtn: "Londoloza .loop",
+    summaryBtn: "Isifinyezo",
+    loadBtn: "Layisha .loop",
+    "pane.editor": "Umhleli wekhodi",
+    "pane.adventure": "Isikrini sohambo & Usizo",
+    "pane.packStatusInit": "Iphakethe lilungile",
+    "pane.quotes": "Izingcaphuno zivikelekile",
+    "coach.title": "Usizo Oluhlakaniphile",
+    applyFixBtn: "Sebenzisa ukulungisa",
+    speakHintBtn: "Khuluma icebiso",
+    "console.initial": 'Chofoza "{run}" ukuqala.',
+    "prompt.placeholder": "Thayela impendulo yakho bese ucindezela i-Enter...",
+    "prompt.submit": "Thumela",
+    "prefix.ok": "KULUNGILE",
+    "prefix.help": "USIZO",
+    "prefix.show": "BONISA",
+    "prefix.ask": "BUZA",
+    "prefix.answer": "IMPENDULO",
+    "banner.applied": "ukulungisa kusetshenzisiwe",
+    "preset.heading": "Isilungiselelo sothisha & Ukuphathwa kwekilasi",
+    "preset.initial": "Sebenzisa izilungiselelo zekilasi noma uhlanzele umfundi olandelayo.",
+    "preset.applied": "Isilungiselelo sothisha siyasebenza futhi silondoloziwe.",
+    "preset.wiped": "Ikhodi yomfundi isusiwe. Isilungiselelo sothisha sisale.",
+    teacherPresetBtn: "Sebenzisa Isilungiselelo Sothisha",
+    wipeLabBtn: "Hlanza umfundi olandelayo",
+    "card.dyslexia.title": "Ubunzima bokufunda & Ukusekelwa",
+    "card.dyslexia.desc": "Ingemuva elipholile, izikhala ezibanzi nokufunda ngokuzwakalayo.",
+    "card.motor.title": "Ukukhathala kwezandla & Ukuthayipha",
+    "card.motor.desc": "Ukuthayipha okuncane ngezinkinobho nokukhetha.",
+    "card.vision.title": "Ukubona okubuthakathaka & Umbala",
+    "card.vision.desc": "Umbhalo omkhulu, amafreyimu agqamile namalebula angancikile kumbala.",
+    "card.neuro.title": "I-Neurodivergence (ADHD / Autism / Ukukhathazeka)",
+    "card.neuro.desc": "Iziphazamiso ezincane, iziqondiso zamabhuloki necebiso elilodwa ngesikhathi.",
+    optDyslexia: "Imodi yobunzima bokufunda (umbala okhilimu + izikhala)",
+    optSpeak: "Khuluma / Funda ngokuzwakalayo (imibukiso & amacebiso)",
+    optCalmFix: "Ukubonisa okuthambile kwe-Kulungisiwe",
+    optStrictMode: "Imodi eqinile (akukho ukulungisa okuzenzakalelayo)",
+    optSyncUi: "Vumelanisa isixhumi esibonakalayo nephakethe lolimi",
+    optChips: "Izinkinobho zamagama angukhiye ngaphezulu komhleli",
+    optChoiceBtns: "Izinkinobho zokukhetha ezichofozekayo emibuzweni",
+    optScale: "Usayizi wombhalo: {pct}",
+    optContrast: "Umehluko omkhulu (omnyama / ophuzi / omhlophe)",
+    optColorblind: "Imibala ephephile kubantu abangaboni kahle umbala",
+    optBlockGuides: "Iziqondiso zamabhuloki ezibonakalayo (uma / phela)",
+    optFocus: "Imodi yokugxila (fihla izinkinobho ezengeziwe)",
+    optOneHint: "Icebiso elilodwa ngesikhathi",
+    optReducedMotion: "Nciphisa ukunyakaza (akukho okunyakazayo)",
+    "summary.title": "Isifinyezo seseshini ye-loop ({pack} v{ver})",
+    "summary.fixes": "Inani lezilungiso ze-Kulungisiwe: {n}",
+    "summary.code": "--- IKHODI ---"
+  },
+  "en-ZA": {
+    title: "loop — PC Lab Playground (v1.1 Launch)",
+    "aria.tabs": "Main tabs",
+    "aria.uiLang": "Interface language",
+    "aria.packSelect": "Language pack",
+    "aria.chips": "Keyword buttons",
+    tabPlay: "Code & Adventure",
+    tabA11y: "Accessibility",
+    runBtn: "Play / Run",
+    undoBtn: "Undo",
+    demoBtn: "Broken example",
+    resetBtn: "Reset",
+    saveBtn: "Save .loop",
+    summaryBtn: "Summary",
+    loadBtn: "Load .loop",
+    "pane.editor": "Code editor",
+    "pane.adventure": "Adventure screen & Help",
+    "pane.packStatusInit": "Pack ok",
+    "pane.quotes": "Quotes protected",
+    "coach.title": "Smart Help",
+    applyFixBtn: "Apply fix",
+    speakHintBtn: "Speak hint",
+    "console.initial": 'Click "{run}" to begin.',
+    "prompt.placeholder": "Type your answer and press Enter...",
+    "prompt.submit": "Submit",
+    "prefix.ok": "OK",
+    "prefix.help": "HELP",
+    "prefix.show": "SHOW",
+    "prefix.ask": "ASK",
+    "prefix.answer": "ANSWER",
+    "banner.applied": "fix applied",
+    "preset.heading": "Teacher preset & Class management",
+    "preset.initial": "Apply classroom settings or clear for the next learner.",
+    "preset.applied": "Teacher preset is active and saved.",
+    "preset.wiped": "Learner code cleared. Teacher preset kept.",
+    teacherPresetBtn: "Apply Teacher Preset",
+    wipeLabBtn: "Clear for next learner",
+    "card.dyslexia.title": "Dyslexia & Reading Support",
+    "card.dyslexia.desc": "Calm background, wider spacing and read-aloud.",
+    "card.motor.title": "Motor & Typing Fatigue",
+    "card.motor.desc": "Less typing through buttons and choices.",
+    "card.vision.title": "Low Vision & Colour Vision",
+    "card.vision.desc": "Larger text, strong focus rings and colour-independent labels.",
+    "card.neuro.title": "Neurodivergence (ADHD / Autism / Anxiety)",
+    "card.neuro.desc": "Fewer distractions, block guides and one hint at a time.",
+    optDyslexia: "Dyslexia mode (cream tint + spacing)",
+    optSpeak: "Speak / Read aloud (output & hints)",
+    optCalmFix: "Soft auto-correct banner",
+    optStrictMode: "Strict mode (no auto-correct)",
+    optSyncUi: "Sync interface with language pack",
+    optChips: "Keyword buttons above editor",
+    optChoiceBtns: "Clickable choice buttons for prompts",
+    optScale: "Text size: {pct}",
+    optContrast: "High contrast (black / yellow / white)",
+    optColorblind: "Colour-blind safe palette",
+    optBlockGuides: "Visual block guides (if / end)",
+    optFocus: "Focus mode (hide extra buttons)",
+    optOneHint: "One hint at a time",
+    optReducedMotion: "Reduced motion (no animations)",
+    "summary.title": "loop Session summary ({pack} v{ver})",
+    "summary.fixes": "Auto-corrections applied: {n}",
+    "summary.code": "--- CODE ---"
+  }
+};
+
+let uiLang = UI_LANGS.includes(safeGet("loop_ui_lang")) ? safeGet("loop_ui_lang") : FALLBACK_UI;
+function t(key, vars = {}) {
+  const raw = UI_STRINGS[uiLang]?.[key] ?? UI_STRINGS[FALLBACK_UI]?.[key] ?? key;
+  return String(raw).replace(/\{(\w+)\}/g, (_, k) => vars[k] !== undefined ? String(vars[k]) : `{${k}}`);
+}
+
+const RAW_PACKS = {
+  "af-ZA": {
+    id: "af-ZA",
+    packVersion: "1.1.0",
+    inherits: null,
+    bannerPrefix: "Reggestel",
+    rules: { caseInsensitiveIdentifiers: true, maxAutoFixDistance: 1 },
+    concepts: {
+      SHOW: { primary: "wys", aliases: ["toon"], deprecated: [] },
+      ASK: { primary: "vra", aliases: [], deprecated: [] },
+      IF: { primary: "as", aliases: [], deprecated: [] },
+      ELSE: { primary: "anders", aliases: [], deprecated: [] },
+      END: { primary: "einde", aliases: [], deprecated: ["stop"] },
+      REPEAT: { primary: "herhaal", aliases: [], deprecated: [] },
+      TIMES: { primary: "keer", aliases: [], deprecated: [] },
+      TRUE: { primary: "waar", aliases: [], deprecated: [] },
+      FALSE: { primary: "onwaar", aliases: [], deprecated: [] },
+      ADD_ITEM: { primary: "voeg_by", aliases: [], deprecated: [] },
+      REMOVE_ITEM: { primary: "verwyder", aliases: [], deprecated: [] },
+      HAS_ITEM: { primary: "bevat", aliases: [], deprecated: [] },
+      AND: { primary: "en", aliases: [], deprecated: [] },
+      OR: { primary: "of", aliases: [], deprecated: [] },
+      NOT: { primary: "nie", aliases: [], deprecated: [] }
+    },
+    quickChoices: ["links", "regs", "ja", "nee"],
+    typoAliases: { herhal: "herhaal", anderss: "anders", wyss: "wys", eind: "einde" },
+    coach: {
+      MISSING_END: { title: "Blok nog oop", body: "Reël {line}: '{opener}' het nog '{expected}' nodig." },
+      EXTRA_END: { title: "Ekstra einde", body: "Reël {line}: '{closer}' het geen oop blok om te sluit nie." },
+      ASSIGN_IN_IF: { title: "Vergelyking vs. stoor", body: "Reël {line}: Gebruik '==' in '{ifKw}' om te vergelyk." },
+      UNCLOSED_STR: { title: "Aanhaling oop", body: "Reël {line}: Jy het 'n afsluitende \" vergeet." },
+      UNKNOWN_LIST: { title: "Onbekende lys", body: "Reël {line}: '{found}' bestaan nie; gebruik '{expected}'." },
+      AMBIGUOUS: { title: "Dubbelsinnige spelling", body: "Reël {line}: '{found}' kan '{a}' of '{b}' wees. Kies self." },
+      DEPRECATED: { title: "Ou sleutelwoord", body: "Reël {line}: '{found}' is verouder; gebruik '{expected}'." },
+      UNCLOSED_QUOTE_EXPR: { title: "Aanhaling oop", body: "Reël {line}: 'n Aanhaling in die uitdrukking is nie toe nie." }
+    },
+    starter: `# Die Ou Fort
+naam = vra "Wat is jou naam?"
+sak = ["fakkel"]
+punte = 0
+keuse = vra "Wil jy links of regs gaan?"
+as keuse == "links"
+    voeg_by sak "sleutel"
+    punte = punte + 10
+    wys "Jy het 'n sleutel gevind."
+anders
+    wys "Die deur is gesluit."
+einde
+as sak bevat "sleutel"
+    wys "Die kluis gaan oop! Punte: " + punte
+einde`,
+    brokenDemo: `# Breek-voorbeeld (60-sekonde demo)
+punte = 5
+as punte = 5
+    herhal 2 keer
+        wys "Toets!"
+`
+  },
+  "zu-ZA": {
+    id: "zu-ZA",
+    packVersion: "1.1.0",
+    inherits: "af-ZA",
+    bannerPrefix: "Kulungisiwe",
+    concepts: {
+      SHOW: { primary: "bonisa", aliases: [], deprecated: [] },
+      ASK: { primary: "buza", aliases: [], deprecated: [] },
+      IF: { primary: "uma", aliases: [], deprecated: [] },
+      ELSE: { primary: "kungenjalo", aliases: [], deprecated: [] },
+      END: { primary: "phela", aliases: [], deprecated: [] },
+      REPEAT: { primary: "phinda", aliases: [], deprecated: [] },
+      TIMES: { primary: "izikhathi", aliases: [], deprecated: [] },
+      TRUE: { primary: "iqiniso", aliases: [], deprecated: [] },
+      FALSE: { primary: "amanga", aliases: [], deprecated: [] },
+      ADD_ITEM: { primary: "faka", aliases: [], deprecated: [] },
+      REMOVE_ITEM: { primary: "susa", aliases: [], deprecated: [] },
+      HAS_ITEM: { primary: "sinokuthile", aliases: [], deprecated: [] },
+      AND: { primary: "futhi", aliases: [], deprecated: [] },
+      OR: { primary: "noma", aliases: [], deprecated: [] },
+      NOT: { primary: "hhayi", aliases: [], deprecated: [] }
+    },
+    quickChoices: ["kwesokunxele", "kwesokudla", "yebo", "cha"],
+    typoAliases: { phind: "phinda", bonis: "bonisa" },
+    coach: {
+      MISSING_END: { title: "Ibhlokhi isavulekile", body: "Umugqa {line}: '{opener}' udinga '{expected}'." },
+      EXTRA_END: { title: "Iphela engadingekile", body: "Umugqa {line}: '{closer}' ayikho ibhlokhi evulekile okufanele iyivale." },
+      ASSIGN_IN_IF: { title: "Ukuqhathanisa", body: "Umugqa {line}: Sebenzisa '==' ku-'{ifKw}'." },
+      UNCLOSED_STR: { title: "Ikhothi ayivaliwe", body: "Umugqa {line}: Ukhohlwe u-\" ovalayo." },
+      UNKNOWN_LIST: { title: "Uhlu olungaziwa", body: "Umugqa {line}: Sebenzisa '{expected}' esikhundleni sika-'{found}'." },
+      AMBIGUOUS: { title: "Ukupela okungacacile", body: "Umugqa {line}: '{found}' kungaba '{a}' noma '{b}'. Khetha wena." },
+      DEPRECATED: { title: "Igama elidala", body: "Umugqa {line}: '{found}' liphelelwe yisikhathi; sebenzisa '{expected}'." },
+      UNCLOSED_QUOTE_EXPR: { title: "Ikhothi ayivaliwe", body: "Umugqa {line}: Ikhothi enkulumeni ayivaliwe." }
+    },
+    starter: `# Inqaba Endala
+igama = buza "Lingubani igama lakho?"
+isikhwama = ["ithoshi"]
+ukhetho = buza "Uya kwesokunxele noma kwesokudla?"
+uma ukhetho == "kwesokunxele"
+    faka isikhwama "ukhiye"
+    bonisa "Uthole ukhiye."
+kungenjalo
+    bonisa "Umnyango uvaliwe."
+phela`,
+    brokenDemo: `# Isibonelo esiphukile
+amaphuzu = 5
+uma amaphuzu = 5
+    phind 2 izikhathi
+        bonisa "Hlola!"
+`
+  }
+};
+
+function resolvePack(id) {
+  const p = RAW_PACKS[id];
+  if (!p.inherits || !RAW_PACKS[p.inherits]) return p;
+  const base = resolvePack(p.inherits);
+  return {
+    ...base,
+    ...p,
+    rules: { ...base.rules, ...(p.rules || {}) },
+    concepts: { ...base.concepts, ...(p.concepts || {}) },
+    coach: { ...base.coach, ...(p.coach || {}) },
+    typoAliases: { ...base.typoAliases, ...(p.typoAliases || {}) }
+  };
+}
+const PACKS = {};
+Object.keys(RAW_PACKS).forEach(k => { PACKS[k] = resolvePack(k); });
+const UI_TO_PACK = { "af-ZA": "af-ZA", "zu-ZA": "zu-ZA" };
+
+let a11yState;
+try { a11yState = JSON.parse(safeGet("loop_a11y") || "null"); } catch { a11yState = null; }
+a11yState = a11yState || {
+  dyslexia: false, speak: false, calmFix: true, strictMode: false, chips: false,
+  choiceBtns: false, scale: 100, contrast: false, colorblind: false,
+  blockGuides: true, focus: false, oneHint: true, reducedMotion: true, syncUi: false
+};
+a11yState = {
+  dyslexia: false, speak: false, calmFix: true, strictMode: false, chips: false,
+  choiceBtns: false, scale: 100, contrast: false, colorblind: false,
+  blockGuides: true, focus: false, oneHint: true, reducedMotion: true, syncUi: false,
+  ...a11yState
+};
+
+const $ = id => document.getElementById(id);
+const packSelect = $("packSelect");
+const uiLangSelect = $("uiLangSelect");
+const editor = $("editor");
+const blockGuidesEl = $("blockGuides");
+const undoBtn = $("undoBtn");
+const banner = $("reggestelBanner");
+const coachCard = $("coachCard");
+const applyFixBtn = $("applyFixBtn");
+let undoSnapshot = null;
+let totalReggestelFixes = 0;
+let pendingPatch = null, lastHintText = "";
+let presetStatusKey = "preset.initial";
+let consoleInitialShown = true;
+
+function currentPack() { return PACKS[packSelect.value]; }
+
+function applyUiLanguage() {
+  if (!UI_LANGS.includes(uiLang)) uiLang = FALLBACK_UI;
+  document.documentElement.lang = uiLang;
+  document.title = t("title");
+  uiLangSelect.value = uiLang;
+  document.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll("[data-i18n-aria]").forEach(el => { el.setAttribute("aria-label", t(el.dataset.i18nAria)); });
+  document.querySelectorAll("[data-i18n-placeholder]").forEach(el => { el.setAttribute("placeholder", t(el.dataset.i18nPlaceholder)); });
+  $("presetStatus").textContent = t(presetStatusKey);
+  $("optScaleLabel").textContent = t("optScale", { pct: `${a11yState.scale}%` });
+  if (consoleInitialShown) $("console").textContent = t("console.initial", { run: t("runBtn") });
+  safeSet("loop_ui_lang", uiLang);
+}
+
+function clearFeedback() {
+  banner.className = "banner";
+  banner.textContent = "";
+  coachCard.className = "coach-card";
+  applyFixBtn.style.display = "none";
+  pendingPatch = null;
+}
+
+function renderBlockGuides() {
+  if (!a11yState.blockGuides) { blockGuidesEl.classList.add("hidden"); return; }
+  blockGuidesEl.classList.remove("hidden");
+  const pack = currentPack();
+  const openWords = new Set([pack.concepts.IF.primary, pack.concepts.REPEAT.primary]);
+  const endWord = pack.concepts.END.primary;
+  const lines = editor.value.split("\n");
+  let depth = 0;
+  const frag = document.createDocumentFragment();
+  for (const raw of lines) {
+    const first = raw.trim().split(/\s+/)[0] || "";
+    const isEnd = first === endWord;
+    const isOpen = openWords.has(first);
+    if (isEnd && depth > 0) depth -= 1;
+    const row = document.createElement("div");
+    row.className = "guide-line";
+    const shownDepth = Math.min(depth + (isOpen ? 1 : 0), 4);
+    for (let d = 1; d <= shownDepth; d++) {
+      const bar = document.createElement("span");
+      bar.className = `guide-bar depth-${Math.min(d, 4)}`;
+      row.appendChild(bar);
+    }
+    frag.appendChild(row);
+    if (isOpen) depth += 1;
+  }
+  blockGuidesEl.innerHTML = "";
+  blockGuidesEl.appendChild(frag);
+  blockGuidesEl.scrollTop = editor.scrollTop;
+}
+
+function applyA11y() {
+  document.body.classList.toggle("dyslexia-mode", a11yState.dyslexia);
+  document.body.classList.toggle("high-contrast", a11yState.contrast);
+  document.body.classList.toggle("colorblind-safe", a11yState.colorblind);
+  document.body.classList.toggle("focus-mode", a11yState.focus);
+  document.body.classList.toggle("reduced-motion", a11yState.reducedMotion);
+  document.documentElement.style.setProperty("--font-scale", (a11yState.scale / 100).toFixed(2));
+  $("optScaleLabel").textContent = t("optScale", { pct: `${a11yState.scale}%` });
+  $("keywordChips").classList.toggle("show", a11yState.chips);
+  $("speakHintBtn").style.display = a11yState.speak ? "inline-block" : "none";
+  const checks = {
+    optDyslexia: "dyslexia", optSpeak: "speak", optCalmFix: "calmFix",
+    optStrictMode: "strictMode", optChips: "chips", optChoiceBtns: "choiceBtns",
+    optContrast: "contrast", optColorblind: "colorblind", optBlockGuides: "blockGuides",
+    optFocus: "focus", optOneHint: "oneHint", optReducedMotion: "reducedMotion",
+    optSyncUi: "syncUi"
+  };
+  Object.entries(checks).forEach(([id, key]) => { $(id).checked = Boolean(a11yState[key]); });
+  $("optScale").value = a11yState.scale;
+  safeSet("loop_a11y", JSON.stringify(a11yState));
+  renderBlockGuides();
+}
+
+function speakText(text) {
+  if (!a11yState.speak || !("speechSynthesis" in window)) return;
+  try {
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = uiLang;
+    u.rate = 0.92;
+    window.speechSynthesis.speak(u);
+  } catch {}
+}
+
+function setUiLanguage(lang) {
+  uiLang = UI_LANGS.includes(lang) ? lang : FALLBACK_UI;
+  applyUiLanguage();
+  applyA11y();
+  if (a11yState.syncUi && UI_TO_PACK[uiLang] && packSelect.value !== UI_TO_PACK[uiLang]) {
+    loadPack(UI_TO_PACK[uiLang]);
+  }
+}
+
+const tabPlay = $("tabPlay"), tabA11y = $("tabA11y");
+tabPlay.addEventListener("click", () => {
+  tabPlay.classList.add("tab-active"); tabA11y.classList.remove("tab-active");
+  tabPlay.setAttribute("aria-selected", "true"); tabA11y.setAttribute("aria-selected", "false");
+  $("viewPlay").classList.add("active"); $("viewA11y").classList.remove("active");
+  renderBlockGuides();
+});
+tabA11y.addEventListener("click", () => {
+  tabA11y.classList.add("tab-active"); tabPlay.classList.remove("tab-active");
+  tabA11y.setAttribute("aria-selected", "true"); tabPlay.setAttribute("aria-selected", "false");
+  $("viewA11y").classList.add("active"); $("viewPlay").classList.remove("active");
+});
+
+uiLangSelect.addEventListener("change", () => setUiLanguage(uiLangSelect.value));
+packSelect.addEventListener("change", () => {
+  loadPack(packSelect.value);
+  if (a11yState.syncUi && UI_TO_PACK[packSelect.value]) setUiLanguage(UI_TO_PACK[packSelect.value]);
+});
+
+$("teacherPresetBtn").addEventListener("click", () => {
+  Object.assign(a11yState, {
+    dyslexia: false, speak: false, calmFix: true, strictMode: false,
+    chips: true, choiceBtns: true, scale: 110, contrast: false,
+    colorblind: true, blockGuides: true, focus: false, oneHint: true, reducedMotion: true
+  });
+  applyA11y();
+  presetStatusKey = "preset.applied";
+  $("presetStatus").textContent = t(presetStatusKey);
+});
+$("wipeLabBtn").addEventListener("click", () => {
+  Object.keys(PACKS).forEach(id => safeRemove("loop_code_" + id));
+  totalReggestelFixes = 0;
+  undoSnapshot = null;
+  undoBtn.style.display = "none";
+  editor.value = currentPack().starter;
+  consoleInitialShown = true;
+  $("console").textContent = t("console.initial", { run: t("runBtn") });
+  clearFeedback();
+  renderBlockGuides();
+  presetStatusKey = "preset.wiped";
+  $("presetStatus").textContent = t(presetStatusKey);
+});
+
+const bindCheck = (id, key) => $(id).addEventListener("change", e => {
+  a11yState[key] = e.target.checked;
+  applyA11y();
+  if (key === "syncUi" && e.target.checked && UI_TO_PACK[packSelect.value]) setUiLanguage(UI_TO_PACK[packSelect.value]);
+});
+bindCheck("optDyslexia", "dyslexia");
+bindCheck("optSpeak", "speak");
+bindCheck("optCalmFix", "calmFix");
+bindCheck("optStrictMode", "strictMode");
+bindCheck("optChips", "chips");
+bindCheck("optChoiceBtns", "choiceBtns");
+bindCheck("optContrast", "contrast");
+bindCheck("optColorblind", "colorblind");
+bindCheck("optBlockGuides", "blockGuides");
+bindCheck("optFocus", "focus");
+bindCheck("optOneHint", "oneHint");
+bindCheck("optReducedMotion", "reducedMotion");
+bindCheck("optSyncUi", "syncUi");
+$("optScale").addEventListener("input", e => { a11yState.scale = Number(e.target.value); applyA11y(); });
+editor.addEventListener("input", renderBlockGuides);
+editor.addEventListener("scroll", () => { blockGuidesEl.scrollTop = editor.scrollTop; });
+
+function renderChips(pack) {
+  const wrap = $("keywordChips");
+  wrap.innerHTML = "";
+  Object.entries(pack.concepts).forEach(([slot, c]) => {
+    if (["AND", "OR", "NOT", "TRUE", "FALSE"].includes(slot)) return;
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "chip-btn"; b.textContent = c.primary;
+    b.addEventListener("click", () => {
+      const start = editor.selectionStart ?? editor.value.length;
+      const end = editor.selectionEnd ?? editor.value.length;
+      editor.value = editor.value.slice(0, start) + c.primary + " " + editor.value.slice(end);
+      editor.focus();
+      renderBlockGuides();
+    });
+    wrap.appendChild(b);
+  });
+}
+
+function loadPack(id) {
+  packSelect.value = id;
+  const p = PACKS[id];
+  editor.value = safeGet("loop_code_" + id) || p.starter;
+  renderChips(p);
+  $("packStatus").textContent = `${p.id} v${p.packVersion}`;
+  renderBlockGuides();
+}
+
+// Quote-aware scanning: returns the index of a top-level assignment '=' outside "..."
+function findTopLevelAssign(line) {
+  let inStr = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') { inStr = !inStr; continue; }
+    if (inStr) continue;
+    if (ch === "=" && line[i - 1] !== "=" && line[i - 1] !== "!" && line[i - 1] !== "<" && line[i - 1] !== ">" && line[i + 1] !== "=") return i;
+  }
+  return -1;
+}
+function unclosedQuotes(line) {
+  let inStr = false;
+  for (const ch of line) if (ch === '"') inStr = !inStr;
+  return inStr;
+}
+
+function tokenizePreservingQuotes(line) {
+  const out = []; let cur = "", inStr = false;
+  for (const ch of line) {
+    if (ch === '"') {
+      if (inStr) { out.push({ type: "str", value: cur + ch }); cur = ""; inStr = false; }
+      else { if (cur) out.push({ type: "code", value: cur }); cur = ch; inStr = true; }
+    } else if (!inStr && /\s/.test(ch)) {
+      if (cur) out.push({ type: "code", value: cur });
+      out.push({ type: "space", value: ch }); cur = "";
+    } else cur += ch;
+  }
+  if (cur) out.push({ type: inStr ? "unclosed" : "code", value: cur });
+  return out;
+}
+
+function levenshtein(a, b) {
+  const dp = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+  for (let j = 0; j <= b.length; j++) dp[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) {
+    dp[i][j] = Math.min(dp[i-1][j]+1, dp[i][j-1]+1, dp[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+  }
+  return dp[a.length][b.length];
+}
+
+function prepareCode(rawCode, pack) {
+  const kws = Object.values(pack.concepts).map(c => c.primary);
+  const lines = rawCode.split("\n");
+  const listVars = new Set(), declaredVars = new Set();
+  lines.forEach(l => {
+    const eq = findTopLevelAssign(l);
+    if (eq < 0) return;
+    const lhs = l.slice(0, eq).trim();
+    if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(lhs)) {
+      declaredVars.add(lhs.toLowerCase());
+      if (/^\s*\[/.test(l.slice(eq + 1))) listVars.add(lhs.toLowerCase());
+    }
+  });
+
+  const ifKw = pack.concepts.IF.primary, endKw = pack.concepts.END.primary, repKw = pack.concepts.REPEAT.primary;
+  const addKw = pack.concepts.ADD_ITEM.primary, hasKw = pack.concepts.HAS_ITEM.primary;
+  const stack = [], fixes = [], out = [];
+  const coach = (slot, vars, patch = null) => ({
+    errorCoach: {
+      title: pack.coach[slot]?.title || slot,
+      body: (pack.coach[slot]?.body || "").replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? `{${k}}`),
+      patch
+    }
+  });
+
+  for (let i = 0; i < lines.length; i++) {
+    const lineNum = i + 1, raw = lines[i], tLine = raw.trim();
+    if (!tLine || tLine.startsWith("#")) { out.push(raw); continue; }
+    const toks = tokenizePreservingQuotes(raw);
+    if (toks.some(x => x.type === "unclosed") || unclosedQuotes(raw)) {
+      return coach("UNCLOSED_STR", { line: lineNum });
+    }
+    const eq = findTopLevelAssign(raw);
+    if (tLine.startsWith(ifKw + " ") && eq >= 0 && !/(==|!=|>=|<=|>|<)/.test(raw)) {
+      const patched = [...lines];
+      patched[i] = raw.slice(0, eq) + "==" + raw.slice(eq + 1);
+      return coach("ASSIGN_IN_IF", { line: lineNum, ifKw }, patched.join("\n"));
+    }
+
+    let rebuilt = "";
+    for (const tok of toks) {
+      if (tok.type !== "code") { rebuilt += tok.value; continue; }
+      const w = tok.value;
+      if (!a11yState.strictMode) {
+        if (pack.typoAliases?.[w] && !declaredVars.has(w.toLowerCase())) {
+          fixes.push(`${w} → ${pack.typoAliases[w]}`);
+          rebuilt += pack.typoAliases[w]; continue;
+        }
+        for (const c of Object.values(pack.concepts)) {
+          if (c.deprecated?.includes(w)) {
+            const patched = [...lines];
+            patched[i] = rebuilt + c.primary + raw.slice(rebuilt.length + w.length);
+            return coach("DEPRECATED", { line: lineNum, found: w, expected: c.primary }, patched.join("\n"));
+          }
+          if (c.aliases?.includes(w) && !declaredVars.has(w.toLowerCase())) {
+            fixes.push(`${w} → ${c.primary}`);
+            rebuilt += c.primary; continue;
+          }
+        }
+        if (/^[a-z]{3,}$/.test(w) && !kws.includes(w) && !declaredVars.has(w.toLowerCase())) {
+          const ranked = kws.map(kw => ({ kw, d: levenshtein(w, kw) })).sort((a, b) => a.d - b.d);
+          const best = ranked[0];
+          if (best && best.d <= pack.rules.maxAutoFixDistance && Math.abs(w.length - best.kw.length) <= 1) {
+            const tied = ranked.filter(r => r.d === best.d).map(r => r.kw);
+            if (tied.length > 1) return coach("AMBIGUOUS", { line: lineNum, found: w, a: tied[0], b: tied[1] });
+            fixes.push(`${w} → ${best.kw}`);
+            rebuilt += best.kw; continue;
+          }
+        }
+      }
+      rebuilt += w;
+    }
+
+    const mList = rebuilt.trim().match(new RegExp(`^(?:${addKw}\\s+([A-Za-z_][A-Za-z0-9_]*)|([A-Za-z_][A-Za-z0-9_]*)\\s+${hasKw})`));
+    if (mList && listVars.size) {
+      const used = (mList[1] || mList[2]).toLowerCase();
+      if (!listVars.has(used)) {
+        const expected = [...listVars][0];
+        const patched = [...lines];
+        patched[i] = rebuilt.replace(new RegExp(`\\b${mList[1] || mList[2]}\\b`), expected);
+        return coach("UNKNOWN_LIST", { line: lineNum, found: used, expected }, patched.join("\n"));
+      }
+    }
+
+    const first = rebuilt.trim().split(/\s+/)[0];
+    if (first === ifKw || first === repKw) stack.push({ line: lineNum, kw: first });
+    if (first === endKw) {
+      if (stack.length) stack.pop();
+      else {
+        const patched = [...lines];
+        patched.splice(i, 1);
+        return coach("EXTRA_END", { line: lineNum, closer: endKw }, patched.join("\n"));
+      }
+    }
+    out.push(rebuilt);
+  }
+
+  if (stack.length) {
+    const open = stack[stack.length - 1];
+    const closers = [...stack].reverse().map(s => {
+      const indent = (lines[s.line - 1].match(/^\s*/) || [""])[0];
+      return indent + endKw;
+    });
+    return coach("MISSING_END", { line: open.line, opener: open.kw, expected: endKw }, [...out, ...closers].join("\n"));
+  }
+  return { code: out.join("\n"), fixes };
+}
+
+// Quote-safe expression tokenizer + Pratt-style recursive descent parser (PEMDAS, comparisons, en/of/nie)
+function tokenizeExpr(src) {
+  const toks = [];
+  let i = 0;
+  while (i < src.length) {
+    const ch = src[i];
+    if (/\s/.test(ch)) { i++; continue; }
+    if (ch === '"') {
+      let j = i + 1, val = "";
+      while (j < src.length && src[j] !== '"') { val += src[j++]; }
+      if (j >= src.length) return null;
+      toks.push({ t: "str", v: val });
+      i = j + 1; continue;
+    }
+    const two = src.slice(i, i + 2);
+    if (["==", "!=", ">=", "<="].includes(two)) { toks.push({ t: two, v: two }); i += 2; continue; }
+    if ("+-*/()[],><".includes(ch)) { toks.push({ t: ch, v: ch }); i++; continue; }
+    const num = src.slice(i).match(/^\d+(?:\.\d+)?/);
+    if (num) { toks.push({ t: "num", v: Number(num[0]) }); i += num[0].length; continue; }
+    const id = src.slice(i).match(/^[A-Za-z_][A-Za-z0-9_]*/);
+    if (id) { toks.push({ t: "id", v: id[0] }); i += id[0].length; continue; }
+    return null;
+  }
+  return toks;
+}
+
+function makeExprParser(toks, env, pack) {
+  let pos = 0;
+  const peek = () => toks[pos];
+  const isWord = (tok, word) => tok && tok.t === "id" && tok.v.toLowerCase() === word.toLowerCase();
+  const andW = pack.concepts.AND.primary, orW = pack.concepts.OR.primary, notW = pack.concepts.NOT.primary;
+  const hasW = pack.concepts.HAS_ITEM.primary;
+  const lookup = name => {
+    const k = pack.rules.caseInsensitiveIdentifiers ? name.toLowerCase() : name;
+    return k in env ? env[k] : name;
+  };
+  function parseOr() {
+    let v = parseAnd();
+    while (isWord(peek(), orW)) { pos++; const r = parseAnd(); v = Boolean(v) || Boolean(r); }
+    return v;
+  }
+  function parseAnd() {
+    let v = parseNot();
+    while (isWord(peek(), andW)) { pos++; const r = parseNot(); v = Boolean(v) && Boolean(r); }
+    return v;
+  }
+  function parseNot() {
+    if (isWord(peek(), notW)) { pos++; return !Boolean(parseNot()); }
+    return parseCompare();
+  }
+  function parseCompare() {
+    let left = parseAdd();
+    const op = peek();
+    if (op && ["==", "!=", ">=", "<=", ">", "<"].includes(op.t)) {
+      pos++;
+      const right = parseAdd();
+      if (op.t === "==") return String(left) === String(right);
+      if (op.t === "!=") return String(left) !== String(right);
+      if (op.t === ">=") return Number(left) >= Number(right);
+      if (op.t === "<=") return Number(left) <= Number(right);
+      if (op.t === ">") return Number(left) > Number(right);
+      return Number(left) < Number(right);
+    }
+    if (isWord(op, hasW)) {
+      pos++;
+      const item = parseAdd();
+      return Array.isArray(left) && left.includes(item);
+    }
+    return left;
+  }
+  function parseAdd() {
+    let v = parseMul();
+    while (peek() && (peek().t === "+" || peek().t === "-")) {
+      const op = toks[pos++].t, r = parseMul();
+      if (op === "+") v = (typeof v === "string" || typeof r === "string") ? String(v) + String(r) : Number(v) + Number(r);
+      else v = Number(v) - Number(r);
+    }
+    return v;
+  }
+  function parseMul() {
+    let v = parseUnary();
+    while (peek() && (peek().t === "*" || peek().t === "/")) {
+      const op = toks[pos++].t, r = parseUnary();
+      if (op === "*") v = Number(v) * Number(r);
+      else v = Number(r) === 0 ? 0 : Number(v) / Number(r);
+    }
+    return v;
+  }
+  function parseUnary() {
+    if (peek() && peek().t === "-") { pos++; return -Number(parseUnary()); }
+    if (peek() && peek().t === "+") { pos++; return Number(parseUnary()); }
+    return parsePrimary();
+  }
+  function parsePrimary() {
+    const tok = peek();
+    if (!tok) throw new Error("empty expression");
+    if (tok.t === "str") { pos++; return tok.v; }
+    if (tok.t === "num") { pos++; return tok.v; }
+    if (tok.t === "id") {
+      pos++;
+      if (tok.v === pack.concepts.TRUE.primary) return true;
+      if (tok.v === pack.concepts.FALSE.primary) return false;
+      return lookup(tok.v);
+    }
+    if (tok.t === "(") {
+      pos++;
+      const v = parseOr();
+      if (peek()?.t !== ")") throw new Error("unclosed paren");
+      pos++; return v;
+    }
+    if (tok.t === "[") {
+      pos++;
+      const items = [];
+      if (peek()?.t !== "]") {
+        items.push(parseOr());
+        while (peek()?.t === ",") { pos++; items.push(parseOr()); }
+      }
+      if (peek()?.t !== "]") throw new Error("unclosed list");
+      pos++; return items;
+    }
+    throw new Error("unexpected token " + tok.t);
+  }
+  return { parse: parseOr, done: () => pos === toks.length };
+}
+
+function evalWithParser(src, env, pack) {
+  const toks = tokenizeExpr(String(src));
+  if (!toks || toks.length === 0) return "";
+  const parser = makeExprParser(toks, env, pack);
+  const value = parser.parse();
+  if (!parser.done()) throw new Error("trailing tokens");
+  return value;
+}
+function evalExpr(expr, env, pack) {
+  try { return evalWithParser(expr, env, pack); } catch { return String(expr).trim(); }
+}
+function evalCond(cond, env, pack) {
+  let src = cond.trim();
+  const notW = pack.concepts.NOT.primary;
+  // Afrikaans "nie ... nie" / general "NOT ... NOT" bracket form is a negated condition
+  const bracketNot = src.toLowerCase().startsWith(notW.toLowerCase() + " ") &&
+    src.toLowerCase().endsWith(" " + notW.toLowerCase());
+  if (bracketNot) src = src.slice(notW.length + 1, src.length - notW.length - 1).trim();
+  try {
+    const value = Boolean(evalWithParser(src, env, pack));
+    return bracketNot ? !value : value;
+  } catch { return false; }
+}
+
+function appendConsole(msg) {
+  consoleInitialShown = false;
+  const el = $("console");
+  el.textContent += (el.textContent ? "\n" : "") + msg;
+  el.scrollTop = el.scrollHeight;
+}
+
+function askUser(question, pack) {
+  return new Promise(resolve => {
+    const area = $("promptArea"), input = $("promptInput"), btn = $("promptSubmit"), choices = $("choiceButtons");
+    appendConsole(`[${t("prefix.ask")}] ${question}`);
+    speakText(question);
+    choices.innerHTML = "";
+    if (a11yState.choiceBtns) {
+      (pack.quickChoices || []).forEach(ch => {
+        const b = document.createElement("button");
+        b.type = "button"; b.textContent = ch;
+        b.addEventListener("click", () => finish(ch));
+        choices.appendChild(b);
+      });
+    }
+    area.classList.add("show"); input.value = ""; input.focus();
+    function finish(val) {
+      area.classList.remove("show"); choices.innerHTML = "";
+      btn.removeEventListener("click", onClick); input.removeEventListener("keydown", onKey);
+      appendConsole(`[${t("prefix.answer")}] ${val}`);
+      resolve(val);
+    }
+    function onClick() { finish(input.value); }
+    function onKey(e) { if (e.key === "Enter") finish(input.value); }
+    btn.addEventListener("click", onClick); input.addEventListener("keydown", onKey);
+  });
+}
+
+function parseBlocks(lines, pack) {
+  const ifKw = pack.concepts.IF.primary, elseKw = pack.concepts.ELSE.primary, endKw = pack.concepts.END.primary;
+  const repKw = pack.concepts.REPEAT.primary, timesKw = pack.concepts.TIMES.primary;
+  function read(start, stops) {
+    const nodes = []; let i = start;
+    while (i < lines.length) {
+      const line = lines[i].trim();
+      if (!line || line.startsWith("#")) { i++; continue; }
+      const first = line.split(/\s+/)[0];
+      if (stops.includes(first)) return { nodes, next: i, stop: first };
+      if (first === ifKw) {
+        const cond = line.slice(ifKw.length).trim();
+        const tRes = read(i + 1, [elseKw, endKw]);
+        let eNodes = [], next = tRes.next;
+        if (tRes.stop === elseKw) { const eRes = read(tRes.next + 1, [endKw]); eNodes = eRes.nodes; next = eRes.next; }
+        nodes.push({ type: "if", cond, thenNodes: tRes.nodes, elseNodes: eNodes });
+        i = next + 1;
+      } else if (first === repKw) {
+        const m = line.match(new RegExp(`^${repKw}\\s+(\\d+)\\s+${timesKw}`));
+        const bRes = read(i + 1, [endKw]);
+        nodes.push({ type: "repeat", count: m ? Number(m[1]) : 1, body: bRes.nodes });
+        i = bRes.next + 1;
+      } else { nodes.push({ type: "stmt", line }); i++; }
+    }
+    return { nodes, next: i, stop: null };
+  }
+  return read(0, []).nodes;
+}
+
+async function execNodes(nodes, env, pack) {
+  const showKw = pack.concepts.SHOW.primary, askKw = pack.concepts.ASK.primary;
+  const addKw = pack.concepts.ADD_ITEM.primary, remKw = pack.concepts.REMOVE_ITEM.primary;
+  for (const n of nodes) {
+    if (n.type === "if") await execNodes(evalCond(n.cond, env, pack) ? n.thenNodes : n.elseNodes, env, pack);
+    else if (n.type === "repeat") for (let c = 0; c < n.count; c++) await execNodes(n.body, env, pack);
+    else {
+      const s = n.line;
+      const eq = findTopLevelAssign(s);
+      if (eq >= 0 && /^[A-Za-z_][A-Za-z0-9_]*$/.test(s.slice(0, eq).trim())) {
+        const k = s.slice(0, eq).trim().toLowerCase(), rhs = s.slice(eq + 1).trim();
+        env[k] = rhs.startsWith(askKw + " ")
+          ? await askUser(String(evalExpr(rhs.slice(askKw.length + 1), env, pack)), pack)
+          : evalExpr(rhs, env, pack);
+      } else if (s.startsWith(showKw + " ")) {
+        const txt = String(evalExpr(s.slice(showKw.length + 1), env, pack));
+        appendConsole(`[${t("prefix.show")}] ${txt}`);
+        speakText(txt);
+      } else if (s.startsWith(addKw + " ")) {
+        const m = s.match(new RegExp(`^${addKw}\\s+([A-Za-z_][A-Za-z0-9_]*)\\s+(.+)$`));
+        if (m) { const k = m[1].toLowerCase(); env[k] = env[k] || []; env[k].push(evalExpr(m[2], env, pack)); }
+      } else if (s.startsWith(remKw + " ")) {
+        const m = s.match(new RegExp(`^${remKw}\\s+([A-Za-z_][A-Za-z0-9_]*)\\s+(.+)$`));
+        if (m) { const k = m[1].toLowerCase(); const item = evalExpr(m[2], env, pack); env[k] = (env[k] || []).filter(x => x !== item); }
+      }
+    }
+  }
+}
+
+$("runBtn").addEventListener("click", async () => {
+  const pack = currentPack();
+  safeSet("loop_code_" + pack.id, editor.value);
+  consoleInitialShown = false;
+  $("console").textContent = "";
+  clearFeedback();
+  const prep = prepareCode(editor.value, pack);
+  if (prep.errorCoach) {
+    lastHintText = `${prep.errorCoach.title}. ${prep.errorCoach.body}`;
+    $("coachTitle").textContent = `[${t("prefix.help")}] ${prep.errorCoach.title}`;
+    $("coachBody").textContent = prep.errorCoach.body;
+    coachCard.classList.add("show");
+    speakText(lastHintText);
+    if (prep.errorCoach.patch) { pendingPatch = prep.errorCoach.patch; applyFixBtn.style.display = "inline-block"; }
+    return;
+  }
+  if (prep.fixes.length) {
+    // Telemetry matches only the fixes actually displayed to the learner.
+    const shown = a11yState.oneHint ? [prep.fixes[0]] : prep.fixes;
+    totalReggestelFixes += shown.length;
+    banner.textContent = `[${t("prefix.ok")}] ${pack.bannerPrefix}: ${shown.join(" · ")}`;
+    banner.className = a11yState.calmFix ? "banner ok show" : "banner warn show";
+  }
+  const ast = parseBlocks(prep.code.split("\n"), pack);
+  await execNodes(ast, {}, pack);
+});
+
+applyFixBtn.addEventListener("click", () => {
+  if (!pendingPatch) return;
+  undoSnapshot = editor.value;
+  undoBtn.style.display = "inline-block";
+  editor.value = pendingPatch;
+  coachCard.className = "coach-card";
+  pendingPatch = null;
+  applyFixBtn.style.display = "none";
+  renderBlockGuides();
+  banner.textContent = `[${t("prefix.ok")}] ${currentPack().bannerPrefix}: ${t("banner.applied")}`;
+  banner.className = "banner ok show";
+});
+
+undoBtn.addEventListener("click", () => {
+  if (undoSnapshot === null) return;
+  editor.value = undoSnapshot;
+  undoSnapshot = null;
+  undoBtn.style.display = "none";
+  clearFeedback();
+  renderBlockGuides();
+});
+
+$("demoBtn").addEventListener("click", () => {
+  editor.value = currentPack().brokenDemo;
+  clearFeedback();
+  renderBlockGuides();
+});
+$("speakHintBtn").addEventListener("click", () => speakText(lastHintText));
+$("resetBtn").addEventListener("click", () => {
+  safeRemove("loop_code_" + currentPack().id);
+  editor.value = currentPack().starter;
+  clearFeedback();
+  renderBlockGuides();
+});
+$("saveBtn").addEventListener("click", () => {
+  downloadText(`avontuur-${currentPack().id}-${fileStamp()}.loop`, editor.value);
+});
+$("summaryBtn").addEventListener("click", () => {
+  const p = currentPack();
+  const report = [
+    t("summary.title", { pack: p.id, ver: p.packVersion }),
+    t("summary.fixes", { n: totalReggestelFixes }),
+    t("summary.code"),
+    editor.value
+  ].join("\n");
+  downloadText(`opsomming-${p.id}-${fileStamp()}.txt`, report);
+});
+$("loadBtn").addEventListener("click", () => $("fileInput").click());
+$("fileInput").addEventListener("change", async e => {
+  if (e.target.files[0]) {
+    editor.value = await e.target.files[0].text();
+    clearFeedback();
+    renderBlockGuides();
+  }
+});
+
+loadPack("af-ZA");
+applyUiLanguage();
+applyA11y();
+  </script>
+</body>
+</html>
